@@ -6,9 +6,9 @@ publication; running the publishing commands below makes the plugin public in th
 
 ## Current release preparation
 
-The release version is **0.2.1**, consistently declared in the manifest, package and lockfile.
-The existing `v0.1.0` tag is preserved. [Release notes](RELEASE-NOTES-0.2.1.md) describe all completed
-work, including automatic agent usage, dedicated Stores/Spend tabs and three-language UI.
+The release version is **0.2.2**, consistently declared in the manifest, package and lockfile.
+The existing `v0.1.0` tag is preserved. [Release notes](RELEASE-NOTES-0.2.2.md) describe the marketplace compatibility patch.
+The [0.2.1 release notes](RELEASE-NOTES-0.2.1.md) describe the preceding gallery update.
 The [usage guide](USAGE.md) holds the detailed feature manual.
 
 Completed changes through `separate-stores-and-spend-tabs` are included. Its 15 tracked tasks
@@ -23,17 +23,16 @@ publishing this tested implementation.
 | Name | OpenSpec Pulse |
 | Plugin ID | `openspec-pulse` |
 | Publisher / installed key | `dos2locos` / `dos2locos.openspec-pulse` (local folders use `local.openspec-pulse`) |
-| Version / tag | `0.2.1` / `v0.2.1` |
+| Version / tag | `0.2.2` / `v0.2.2` |
 | Requires | Orca desktop `>=1.4.259`, local workspace |
 | License | MIT |
 | Description | Track OpenSpec changes, tasks, specs and shared stores in Orca's sidebar and board. Review agent commands and local Claude/Codex usage, in English, Spanish or Simplified Chinese. |
 | Support | <https://github.com/Dos2Locos/openspec-pulse/issues> |
 | Listing status | <https://orca.dev/plugins/Dos2Locos/openspec-pulse> |
 
-The explicit `publisher` matches the GitHub repository owner, normalized to lowercase as the
-manifest requires. New Orca versions derive this
-identity from the source repository. Keep the owner, repository URLs and installed key in sync
-if the project moves.
+The manifest omits the deprecated `publisher` field. Orca derives the publisher from the
+GitHub repository owner; the minimum supported Orca version (1.4.259) already supports this.
+Keep the owner, repository URLs and installed key in sync if the project moves.
 
 ## Images
 
@@ -142,17 +141,17 @@ Images are allowed. Confirm all four listing images are tracked in the tagged co
    commit, push, release or repository edit. Do not use another globally active account.
    Prepare a release commit containing only completed work, documentation and reviewed media.
    Update `orca-plugin.json`, `package.json` and both root version entries in `package-lock.json`
-   to the final version (`0.2.1`). Move the completed `Unreleased` entries in
+   to the final version (`0.2.2`). Move the completed `Unreleased` entries in
    `CHANGELOG.md` under that version and date. Run the checks above against that exact checkout,
    commit and push to `origin`. Confirm the working tree is clean.
 2. Create and push the version tag for that exact commit:
 
    ```sh
-   git tag -a v0.2.1 -m 'OpenSpec Pulse 0.2.1'
-   git push origin v0.2.1
+   git tag -a v0.2.2 -m 'OpenSpec Pulse 0.2.2'
+   git push origin v0.2.2
    ```
 
-3. Using the verified account, publish the GitHub release for the same tag with the reviewed body from `docs/RELEASE-NOTES-0.2.1.md`.
+3. Using the verified account, publish the GitHub release for the same tag with the reviewed body from `docs/RELEASE-NOTES-0.2.2.md`.
    Enable directory discovery if the topic is not already present:
 
    ```sh

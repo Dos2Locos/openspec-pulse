@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 — 2026-11-30
+
+- Remove the deprecated `publisher` field from the manifest; Orca derives the publisher from the repository owner.
+- Keep the existing minimum Orca version, installed plugin key, runtime and permissions unchanged.
+
 ## 0.2.1 — 2026-11-27
 
 - Include all six reviewed screenshots in the tagged marketplace manifest, with board,
