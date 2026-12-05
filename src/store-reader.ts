@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { lstat, open, readFile, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { inStoreScope, parseStoreList, patchStore, STORE_VERSION, storeDeclaration, storeId, type OpenSpecRoot, type RegisteredStore, type StoreOperation, type StorePreview } from './stores'
+import { inStoreScope, parseStoreList, patchStore, SUPPORTED_STORE_VERSIONS, storeDeclaration, storeId, type OpenSpecRoot, type RegisteredStore, type StoreOperation, type StorePreview } from './stores'
 
 export type StoreRunner = (binary: string, args: string[], cwd: string) => Promise<string>
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -35,13 +35,16 @@ export class StoreReader {
   private plans = new Map<string, { workspaceId: string; workspacePath: string; stamp: string; operation: StoreOperation; effects: string[] }>()
   constructor(private run: StoreRunner) {}
 
-  async catalog(workspacePath: string, binary: string | null): Promise<RegisteredStore[]> {
+  async catalog(workspacePath: string, binary: string | null): Promise<{ version: string; stores: RegisteredStore[] }> {
     if (!binary) throw new Error(t("OpenSpec CLI is unavailable. Local mode remains available."))
     const version = (await this.run(binary, ['--version'], workspacePath)).trim()
-    if (version !== STORE_VERSION) throw new Error(t("Stores require the tested OpenSpec {p0} contract; installed: {p1}. Local mode remains available.", { p0: STORE_VERSION, p1: version }))
+    if (!SUPPORTED_STORE_VERSIONS.includes(version)) {
+      throw new Error(t("Supported OpenSpec versions for stores: {p0}. Installed: {p1}. Local mode remains available.", { p0: SUPPORTED_STORE_VERSIONS.join(', '), p1: version }))
+    }
     const help = await this.run(binary, ['store', 'setup', '--help'], workspacePath)
     if (!help.includes('--no-init-git') || !help.includes('--json') || !help.includes('--path')) throw new Error(t("OpenSpec CLI does not offer the tested store setup contract."))
-    return parseStoreList(await this.run(binary, ['store', 'list', '--json'], workspacePath))
+    const stores = parseStoreList(await this.run(binary, ['store', 'list', '--json'], workspacePath))
+    return { version, stores }
   }
 
   async registered(workspacePath: string, binary: string, id: string, catalog: RegisteredStore[]): Promise<string> {
@@ -68,7 +71,7 @@ export class StoreReader {
     let kind: OpenSpecRoot['kind'] = 'local'
     if (id && local.some(Boolean)) diagnostics.push(t("Local OpenSpec data takes precedence over store '{p0}'. Unlink it or move the local planning folders to resolve the conflict.", { p0: id }))
     else if (id) {
-      const catalog = await this.catalog(config.root, binary)
+      const { stores: catalog } = await this.catalog(config.root, binary)
       dataPath = await this.registered(config.root, binary!, id, catalog)
       kind = 'store'
     }
@@ -83,14 +86,14 @@ export class StoreReader {
 
   private async stamp(workspacePath: string, binary: string | null) {
     const config = await storeConfig(workspacePath)
-    const catalog = await this.catalog(config.root, binary)
+    const { version, stores: catalog } = await this.catalog(config.root, binary)
     // Include the live canonical roots: retargeted registrations invalidate pending consent.
     const identity = async (path: string) => {
       try { const info = await lstat(path); return [await realpath(path), info.dev, info.ino] }
       catch (error) { if (missing(error)) return null; throw error }
     }
     const roots = await Promise.all(catalog.map(async row => [row.id, await identity(row.root), await identity(join(row.root, 'openspec'))]))
-    return { config, catalog, stamp: digest([config, await identity(config.root), await identity(config.dir), catalog, roots]) }
+    return { config, catalog, stamp: digest([config, await identity(config.root), await identity(config.dir), version, catalog, roots]) }
   }
 
   private async creationPath(path: string): Promise<string> {

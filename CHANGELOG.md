@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — 2026-12-05
+
+- Support shared stores with OpenSpec 2.3.0 and keep compatibility with 1.14.1.
+- Run npm-installed OpenSpec from Orca when launched from the macOS Dock.
+
 ## 0.2.2 — 2026-11-30
 
 - Remove the deprecated `publisher` field from the manifest; Orca derives the publisher from the repository owner.

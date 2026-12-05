@@ -33,7 +33,7 @@ export async function storeFixture() {
     await mkdir(join(path, 'openspec/specs'), { recursive: true })
     await writeFile(join(path, 'openspec/config.yaml'), 'schema: spec-driven\n')
   }
-  let version = '1.14.1'
+  let version = '2.3.0'
   const rows = [{ id: 'shared', root: shared }, { id: 'other', root: other }]
   const calls: string[][] = []
   const reader = new StoreReader(async (_binary, args) => {
@@ -70,6 +70,7 @@ test('worker shares store readers, isolates system scopes, blocks agents and rep
     assert.ok(list.status === 'ok' && list.root?.storeId === 'shared' && list.changes.every(change => change.readOnly))
     const info = await worker.request('stores.info', { workspaceId: 'w' })
     assert.equal(info.root?.dataPath, f.shared)
+    assert.equal(info.version, '2.3.0')
     await worker.request('stores.scope.set', { workspaceId: 'w', fingerprint: info.root!.fingerprint, prefixes: ['billing-'] })
     const snapshot = await worker.request('worktrees.browse', { focusedWorkspaceId: 'w', scope: 'focused' })
     assert.ok(snapshot.list.status === 'ok' && snapshot.list.changes.length === 1 && snapshot.list.changes[0].name === 'billing-one')
@@ -133,10 +134,11 @@ test('resolver checks the tested CLI contract, registered identity and real root
     assert.equal(root.kind, 'store'); assert.equal(root.dataPath, f.shared)
     assert.deepEqual(root.prefixes, ['billing-'])
     await assert.rejects(f.reader.resolve(f.workspace, null), /unavailable/)
-    await assert.rejects(new StoreReader(async (_binary, args) => args[0] === '--version' ? '1.14.1' : 'Usage: no stores here').catalog(f.workspace, '/cli'), /does not offer/)
+    await assert.rejects(new StoreReader(async (_binary, args) => args[0] === '--version' ? '2.3.0' : 'Usage: no stores here').catalog(f.workspace, '/cli'), /does not offer/)
     f.version('2.1.0')
-    await assert.rejects(f.reader.resolve(f.workspace, '/cli'), /tested OpenSpec 1.14.1/)
+    await assert.rejects(f.reader.resolve(f.workspace, '/cli'), /1\.14\.1, 2\.3\.0.*Installed: 2\.1\.0/)
     f.version('1.14.1')
+    assert.equal((await f.reader.catalog(f.workspace, '/cli')).version, '1.14.1')
     await writeFile(join(f.workspace, 'openspec/config.yaml'), 'store: unknown\n')
     await assert.rejects(f.reader.resolve(f.workspace, '/cli'), /Unknown store 'unknown'/)
     await writeFile(join(f.workspace, 'openspec/config.yaml'), 'store: shared\n')
@@ -166,6 +168,11 @@ test('management previews have no effects; commits preserve config and reject st
     assert.equal(patchStore(fixture, null), fixture.replace('store: shared # shared planning\n', '# shared planning\n'))
     assert.equal(parseStoreList(await readFile(new URL('../fixtures/stores/list.json', import.meta.url), 'utf8')).length, 2)
     const initial = await readFile(file, 'utf8')
+    const upgrade = await f.reader.preview('w', f.workspace, '/cli', { action: 'unlink' })
+    f.version('1.14.1')
+    await assert.rejects(f.reader.commit('w', f.workspace, '/cli', upgrade.token, validate), /changed/)
+    f.version('2.3.0')
+    assert.equal(await readFile(file, 'utf8'), initial)
     await f.reader.preview('w', f.workspace, '/cli', { action: 'create', id: 'new', path: join(f.base, 'new') })
     assert.equal(f.calls.some(args => args[1] === 'setup' && !args.includes('--help')), false)
     const unlink = await f.reader.preview('w', f.workspace, '/cli', { action: 'unlink' })

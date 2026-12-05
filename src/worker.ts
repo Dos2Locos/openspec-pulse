@@ -6,7 +6,7 @@ import { AgentUsageReader } from './usage-reader'
 import { summarizeUsage, type UsageRead } from './usage'
 import { readSpendSources, combineSpend } from './spend-reader'
 import { StoreReader, scopeEntries } from './store-reader'
-import { inStoreScope, storePrefixes, storeScopeKey, STORE_VERSION, type OpenSpecRoot } from './stores'
+import { inStoreScope, storePrefixes, storeScopeKey, type OpenSpecRoot } from './stores'
 import { GithubDelivery } from './github'
 import { LOGIN, requiredLogin, ticketFor, type DeliverySnapshot } from './delivery'
 import { readWorkflow } from './config-reader'
@@ -70,6 +70,15 @@ export function resolveOpenspec(workspacePath: string): string | null {
   return resolveBinary('openspec', workspacePath, [...pathDirs(), ...EXTRA_DIRS])
 }
 
+function runOpenspec(binary: string, args: string[], cwd: string, timeout: number) {
+  // npm launchers use /usr/bin/env node, even when openspec itself is called by absolute path.
+  const workspace = resolve(cwd) + sep
+  const path = [...pathDirs(), ...EXTRA_DIRS]
+    .filter(dir => isAbsolute(dir) && !(resolve(dir) + sep).startsWith(workspace))
+    .join(delimiter)
+  return run(binary, args, { cwd, timeout, maxBuffer: 512 * 1024, env: { ...process.env, PATH: path } })
+}
+
 /**
  * Orca's own CLI. On macOS the worker runs on Orca Helper inside Orca.app, whose launcher is
  * Contents/Resources/bin/orca; elsewhere it must be on PATH.
@@ -117,7 +126,7 @@ export function deactivate(): void {
   watchedConfig = null
 }
 
-export default function activate(orca: OrcaWorkerApi, delivery = new GithubDelivery(), stores = new StoreReader(async (binary, args, cwd) => (await run(binary, args, { cwd, timeout: 15_000, maxBuffer: 512 * 1024 })).stdout), usage = new AgentUsageReader()): void {
+export default function activate(orca: OrcaWorkerApi, delivery = new GithubDelivery(), stores = new StoreReader(async (binary, args, cwd) => (await runOpenspec(binary, args, cwd, 15_000)).stdout), usage = new AgentUsageReader()): void {
   const activation = ++activationGeneration
   async function dataRoot(workspace: Workspace): Promise<OpenSpecRoot> {
     const root = await stores.resolve(workspace.path, resolveOpenspec(workspace.path))
@@ -147,7 +156,7 @@ export default function activate(orca: OrcaWorkerApi, delivery = new GithubDeliv
     let catalog: import('./stores').RegisteredStore[] = []
     let version: string | null = null
     try { root = await dataRoot(workspace) } catch (reason) { error = (reason as Error).message }
-    try { catalog = await stores.catalog(workspace.path, resolveOpenspec(workspace.path)); version = STORE_VERSION }
+    try { ({ stores: catalog, version } = await stores.catalog(workspace.path, resolveOpenspec(workspace.path))) }
     catch (reason) { error = [error, (reason as Error).message].filter(Boolean).join(' ') }
     const current = await focusedLocal(workspaceId)
     if (current.path !== workspace.path) throw hostError('workspace_changed', t("The workspace changed."))
@@ -669,7 +678,7 @@ export default function activate(orca: OrcaWorkerApi, delivery = new GithubDeliv
       )
     }
     try {
-      await run(binary, INIT_ARGS, { cwd: workspace.path, timeout: INIT_TIMEOUT_MS })
+      await runOpenspec(binary, INIT_ARGS, workspace.path, INIT_TIMEOUT_MS)
     } catch (error) {
       const err = error as Error & { stderr?: string }
       const reason = err.stderr?.trim() || err.message

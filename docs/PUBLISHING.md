@@ -6,9 +6,9 @@ publication; running the publishing commands below makes the plugin public in th
 
 ## Current release preparation
 
-The release version is **0.2.2**, consistently declared in the manifest, package and lockfile.
-The existing `v0.1.0` tag is preserved. [Release notes](RELEASE-NOTES-0.2.2.md) describe the marketplace compatibility patch.
-The [0.2.1 release notes](RELEASE-NOTES-0.2.1.md) describe the preceding gallery update.
+The release version is **0.2.3**, consistently declared in the manifest, package and lockfile.
+[Release notes](RELEASE-NOTES-0.2.3.md) describe compatibility with OpenSpec 2.3.0.
+The [0.2.2 release notes](RELEASE-NOTES-0.2.2.md) describe the preceding marketplace patch.
 The [usage guide](USAGE.md) holds the detailed feature manual.
 
 Completed changes through `separate-stores-and-spend-tabs` are included. Its 15 tracked tasks
@@ -141,17 +141,17 @@ Images are allowed. Confirm all four listing images are tracked in the tagged co
    commit, push, release or repository edit. Do not use another globally active account.
    Prepare a release commit containing only completed work, documentation and reviewed media.
    Update `orca-plugin.json`, `package.json` and both root version entries in `package-lock.json`
-   to the final version (`0.2.2`). Move the completed `Unreleased` entries in
+   to the final version (`0.2.3`). Move the completed `Unreleased` entries in
    `CHANGELOG.md` under that version and date. Run the checks above against that exact checkout,
    commit and push to `origin`. Confirm the working tree is clean.
 2. Create and push the version tag for that exact commit:
 
    ```sh
-   git tag -a v0.2.2 -m 'OpenSpec Pulse 0.2.2'
-   git push origin v0.2.2
+   git tag -a v0.2.3 -m 'OpenSpec Pulse 0.2.3'
+   git push origin v0.2.3
    ```
 
-3. Using the verified account, publish the GitHub release for the same tag with the reviewed body from `docs/RELEASE-NOTES-0.2.2.md`.
+3. Using the verified account, publish the GitHub release for the same tag with the reviewed body from `docs/RELEASE-NOTES-0.2.3.md`.
    Enable directory discovery if the topic is not already present:
 
    ```sh

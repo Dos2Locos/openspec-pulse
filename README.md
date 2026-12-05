@@ -67,7 +67,7 @@ changes prepared for the next release; see [CHANGELOG.md](CHANGELOG.md).
 | Agent actions | Claude Code or Codex configured in Orca, with the corresponding OpenSpec skills installed |
 | Initialize OpenSpec | The OpenSpec CLI available locally |
 | Board and sibling discovery | Git available outside the workspace; the board marker path must be ignored |
-| Shared stores | The tested **OpenSpec CLI 1.14.1** store contract on macOS |
+| Shared stores | OpenSpec CLI **2.3.0** or **1.14.1**, tested on macOS |
 | Optional GitHub delivery | GitHub CLI, configured repositories/tickets and an explicitly selected local account |
 
 Reading local changes and specs does not require the OpenSpec CLI. SSH and WSL workspaces are

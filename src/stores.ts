@@ -8,7 +8,7 @@ export type OpenSpecRoot = {
 export type StoreInfo = { local?: boolean; workspaceId: string; root: OpenSpecRoot | null; stores: RegisteredStore[]; error: string | null; version: string | null }
 export type StoreOperation = { action: 'link'; id: string } | { action: 'unlink' } | { action: 'create'; id: string; path: string }
 export type StorePreview = { token: string; effects: string[]; messages?: UiMessage[] }
-export const STORE_VERSION = '1.14.1'
+export const SUPPORTED_STORE_VERSIONS: readonly string[] = ['1.14.1', '2.3.0']
 export const STORE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 export function storeId(value: unknown): string {

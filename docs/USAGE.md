@@ -159,7 +159,9 @@ Start/Send**: the sheet shows the agent, the destination and the exact command f
 The six actions are `propose`, `explore`, `continue-change`, `apply-change`, `verify-change` and
 `archive-change`. Only these tested pairs exist: the plugin never guesses a syntax from an agent's
 name, and the skills must be installed for the agent you choose (`openspec init --tools claude` or
-`--tools codex`, or a global install). Agent and model are remembered **per workspace**.
+`--tools codex`). In OpenSpec 2.3.0, enable **continue** and **verify** in `openspec config profile`
+and run `openspec update` to install the skills for those two actions. Agent and model are remembered
+**per workspace**.
 
 **Send to** offers *Automatic* (the default, as in 0.1.0: the idle session of that agent that has
 waited longest, else a new chat), *New session*, or one of the workspace's sessions of that agent.
@@ -355,8 +357,8 @@ registered store and effective system scope. Shared changes, archives and specs 
 readers; switching roots closes the previous data watcher and clears stale details. The workspace's
 OpenSpec config is watched separately so pointer changes also refresh the panel.
 
-Pulse currently enables store operations only for the **tested OpenSpec CLI 1.14.1 contract**
-(macOS). It checks the executable version, setup help and JSON list/root identity before using a
+Pulse supports store operations with **OpenSpec CLI 2.3.0 and 1.14.1** on macOS.
+It checks the executable version, setup help and JSON list/root identity before using a
 registered ID. Missing CLI/store support disables store operations with a diagnostic; ordinary
 local OpenSpec browsing and agents keep working. An unknown store ID or invalid path produces an
 error, with no invented fallback or machine default store. The panel never supplies read-root paths.

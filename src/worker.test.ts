@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile, realpath } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { ChangeDetail } from './protocol'
@@ -138,9 +138,10 @@ test('panel and board can browse concurrently and refresh the same progress afte
 })
 
 test('initializes OpenSpec, then lists and opens only known files', async () => {
-  if (!existsSync(join(homedir(), '.local', 'bin', 'openspec'))) return // needs the openspec CLI
-  const { host, worker } = await setup()
+  const { host, worker, path } = await setup()
   try {
+    const { resolveOpenspec } = await import('./worker')
+    if (!resolveOpenspec(path)) return
     assert.deepEqual(await worker.request('changes.list'), { status: 'no-openspec', workspace: 'repo' })
     assert.deepEqual(await worker.request('openspec.init'), { status: 'ok', workspace: 'repo', changes: [], archived: 0, specs: 0 })
 
@@ -152,7 +153,8 @@ test('initializes OpenSpec, then lists and opens only known files', async () => 
     await assert.rejects(worker.request('agent.run', { action: 'propose', prompt: '' }))
     assert.deepEqual(worker.refusals, [])
   } finally {
-    await worker.deactivate() // closes the watcher, or the run never ends
+    await worker.deactivate()
+    await rm(path, { recursive: true, force: true })
   }
 })
 
