@@ -153,7 +153,7 @@ declare module 'orca' {
     /** Runs `openspec init` in the focused workspace and answers the new list. */
     'openspec.init': { input: { workspaceId?: string } | undefined; output: ChangesState }
   }
-  type LocalizedRequests = { [K in keyof PulseRequests]: PulseRequests[K] & { input: (PulseRequests[K] extends { input: infer I } ? NonNullable<I> : {}) & { locale?: string } } }
+  type LocalizedRequests = { [K in keyof PulseRequests]: PulseRequests[K] & { input: (PulseRequests[K] extends { input: infer I } ? NonNullable<I> : {}) & { locale?: string; boardWorkspace?: string } } }
   interface PluginRequests extends LocalizedRequests {}
   interface PluginPanelEvents {
     /** Posted when a file under openspec/ of the watched workspace changes. */
