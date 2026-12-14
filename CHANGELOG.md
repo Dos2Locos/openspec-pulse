@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 — 2026-12-14
+
+- Keep the board on its own workspace when it sits in another Orca window (Orca 1.4.310+ multi-window).
+  Agent commands from a board still require its workspace to be focused.
+- Refresh in the panel, and its 60-second timer, read Orca's focused workspace again, so the panel
+  no longer stays on a previous workspace after a missed switch.
+
 ## 0.2.3 — 2026-12-05
 
 - Support shared stores with OpenSpec 2.3.0 and keep compatibility with 1.14.1.
