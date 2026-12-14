@@ -19,6 +19,7 @@ que crea, empieza, implementa, bloquea o archiva una propuesta.
 | 12 | [`support-shared-openspec-stores`](../openspec/changes/archive/2026-11-27-support-shared-openspec-stores/proposal.md) | — | Consultar y gestionar almacenes OpenSpec compartidos | 8, 9 | **Archivada** (crea la spec `shared-openspec-stores`) | 27/11/2026 |
 | 13 | [`show-agent-run-spend`](../openspec/changes/archive/2026-11-27-show-agent-run-spend/proposal.md) | — | Consumo automático Claude/Codex y coste API estimado; registros manuales opcionales | 9, 12 | **Archivada** (crea la spec `agent-run-spend`; 15/15 tareas completas) | 27/11/2026 |
 | 14 | [`separate-stores-and-spend-tabs`](../openspec/changes/separate-stores-and-spend-tabs/proposal.md) | — | Separar almacenes y gasto en pestañas propias; interfaz según Orca en inglés, español de España y chino simplificado | 12, 13 | **Implementada y verificada** (15/15 tareas; cinco pestañas, localización en/es-ES/zh-Hans y 131 pruebas; [verificación](../openspec/changes/separate-stores-and-spend-tabs/verification.md); pendiente de archivar) | 27/11/2026 |
+| 15 | [`pin-board-to-its-workspace`](../openspec/changes/pin-board-to-its-workspace/proposal.md) | — | Con varias ventanas de Orca (1.4.310), el tablero muestra siempre el workspace de su marcador y el refresco del panel vuelve a leer el workspace enfocado | 11 | **Implementada** (8/8 tareas; 132 pruebas; pendiente de probar en Orca con varias ventanas y de archivar) | 14/12/2026 |
 
 ## Por qué este orden
 

@@ -28,6 +28,10 @@ import { gitIdentity, isLocalWorkspace, sameRepository, type GitIdentity } from 
 import { statusBarSummary } from './state'
 
 const requestLocale = new AsyncLocalStorage<Locale>()
+// The board's own workspace, which replaces Orca's single focused workspace for its requests.
+const requestPin = new AsyncLocalStorage<Workspace>()
+// Act outside the plugin (terminals, agents, init): they keep using the real focus.
+const FOCUS_ONLY = new Set<string>(['agent.options', 'agent.prefs.set', 'agent.run', 'openspec.init'])
 configureLocaleProvider(() => requestLocale.getStore() ?? 'en')
 
 const WATCH_DEBOUNCE_MS = 300
@@ -99,6 +103,8 @@ function hostError(code: string, message: string): Error {
 type Workspace = { id: string; name: string; path: string; isLocal: boolean; executionPath?: string; specRoot?: OpenSpecRoot }
 
 async function focusedWorkspace(orca: OrcaWorkerApi): Promise<Workspace | null> {
+  const pinned = requestPin.getStore()
+  if (pinned) return pinned
   const context = await orca.host.call('workspace.readContext', {})
   if (!context?.workspaceId) return null
   const { workspaces } = await orca.host.call('workspace.list', {})
@@ -146,7 +152,23 @@ export default function activate(orca: OrcaWorkerApi, delivery = new GithubDeliv
   }
   let managingStore = false
   function handle<K extends keyof PluginRequests>(name: K, handler: (input: PluginRequestInput<K>) => PluginRequestOutput<K> | Promise<PluginRequestOutput<K>>): void {
-    orca.panels.handle(name, input => requestLocale.run(resolveLocale((input as { locale?: unknown } | undefined)?.locale), () => handler(input)))
+    orca.panels.handle(name, input => requestLocale.run(resolveLocale((input as { locale?: unknown } | undefined)?.locale), async () => {
+      const id = (input as { boardWorkspace?: unknown } | undefined)?.boardWorkspace
+      if (id === undefined || FOCUS_ONLY.has(name)) return handler(input)
+      const pinned = await boardWorkspace(id)
+      return requestPin.run(pinned, () => handler(input))
+    }))
+  }
+  /** The workspace a board's marker names; Orca's focus may be another window's. */
+  async function boardWorkspace(id: unknown): Promise<Workspace> {
+    const { workspaces } = await orca.host.call('workspace.list', {})
+    const row = typeof id === 'string' ? workspaces.find(w => w.id === id) : undefined
+    const path = row && isLocalWorkspace(row) ? join(row.path, BOARD_PATH) : null
+    const info = path ? await lstat(path).catch(() => null) : null
+    if (!row || !path || !info?.isFile() || info.size > 4096 || markerWorkspace(await readFile(path, 'utf8')) !== row.id) {
+      throw hostError('workspace_changed', t("This board belongs to another workspace or its marker is invalid. Open board from the current workspace."))
+    }
+    return { id: row.id, name: row.name, path: row.path, isLocal: true }
   }
   handle('stores.info', async ({ workspaceId }) => {
     const workspace = await focusedWorkspace(orca)
@@ -454,21 +476,24 @@ export default function activate(orca: OrcaWorkerApi, delivery = new GithubDeliv
   /** Lists the changes and updates the status bar item; every list goes through here. */
   async function listChanges(): Promise<ChangesState> {
     const list = await readFocusedChanges()
-    await publishStatus(list)
+    // The status bar follows Orca's focus, not a board's workspace.
+    if (!requestPin.getStore()) await publishStatus(list)
     return list
   }
 
   /** For the status bar alone, with no panel waiting: errors only reach the log. */
   async function refreshStatus(): Promise<void> {
     try {
-      await listChanges()
+      await requestPin.exit(() => listChanges())
     } catch (error) {
       orca.log(`cannot list changes: ${(error as Error).message}`)
     }
   }
 
   async function readFocusedChanges(): Promise<ChangesState> {
-    const generation = ++focusedReadGeneration
+    // A board's read leaves the watchers on Orca's focused workspace.
+    const pinned = !!requestPin.getStore()
+    const generation = pinned ? -1 : ++focusedReadGeneration
     const setWatch = (path: string | null) => { if (generation === focusedReadGeneration) watchChanges(path) }
     const workspace = await focusedWorkspace(orca)
     if (!workspace) {

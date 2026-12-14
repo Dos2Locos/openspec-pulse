@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { ChangeDetail } from './protocol'
+import { boardMarker } from './board/model'
 
 async function setup(extra: Record<string, unknown> = {}, delivery?: GithubDelivery, prepare?: (path: string) => Promise<void>, stores?: StoreReader, usage?: AgentUsageReader) {
   const path = await mkdtemp(join(tmpdir(), 'openspec-pulse-worker-'))
@@ -101,6 +102,36 @@ test('board coalesces no duplicate open and rejects a workspace switch before cr
     assert.equal(existsSync(join(path, '.orca/openspec.pulse-board')), false)
     assert.equal(host.callsOf('editor.open').length, 1)
   } finally { await worker.deactivate(); await rm(path, { recursive: true, force: true }) }
+})
+
+test('a board reads its own workspace while Orca focuses another one', async () => {
+  const other = await mkdtemp(join(tmpdir(), 'openspec-pulse-board-'))
+  const { worker, host, path } = await setup()
+  const last = () => host.callsOf('statusBar.update').at(-1)
+  try {
+    host.respond('workspace.list', () => ({ workspaces: [
+      { id: 'w1', kind: 'folder', name: 'repo', path, branch: null, hostId: 'local' },
+      { id: 'w2', kind: 'folder', name: 'second', path: other, branch: null, hostId: 'local' }], truncated: false }))
+    await writeChange(path, 'focused-change', '- [ ] a\n')
+    await writeChange(other, 'board-change', '- [x] a\n- [ ] b\n')
+    await assert.rejects(worker.request('changes.list', { boardWorkspace: 'w2' }), /belongs to another workspace/)
+    await mkdir(join(other, '.orca'))
+    await writeFile(join(other, '.orca/openspec.pulse-board'), boardMarker('w1'))
+    await assert.rejects(worker.request('changes.list', { boardWorkspace: 'w2' }), /belongs to another workspace/)
+    await writeFile(join(other, '.orca/openspec.pulse-board'), boardMarker('w2'))
+
+    await worker.request('changes.list')
+    const status = last()
+    const board = await worker.request('changes.list', { boardWorkspace: 'w2' })
+    assert.ok(board.status === 'ok' && board.workspace === 'second')
+    assert.deepEqual(board.changes.map(c => c.name), ['board-change'])
+    assert.deepEqual(last(), status)
+    assert.equal((await worker.request('changes.detail', { name: 'board-change', boardWorkspace: 'w2' }))?.name, 'board-change')
+    // Commands still need Orca's focus: nothing is saved for the board's workspace.
+    await assert.rejects(worker.request('agent.prefs.set', { workspaceId: 'w2', prefs: { profile: 'claude-skills', model: null }, boardWorkspace: 'w2' }), /focused workspace changed/)
+    const panel = await worker.request('changes.list')
+    assert.ok(panel.status === 'ok' && panel.workspace === 'repo')
+  } finally { await worker.deactivate(); await rm(path, { recursive: true, force: true }); await rm(other, { recursive: true, force: true }) }
 })
 
 test('preview discards a workspace changed during the read and refreshes an edited artifact', async () => {

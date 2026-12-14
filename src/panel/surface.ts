@@ -16,7 +16,9 @@ import { nextLimit, PAGE_SIZE } from './search'
 import { header, listView, refreshAges, tabBar, worktreeSelector } from './views'
 
 // Locale travels as presentation context; it never enters a command or project data.
-const request: typeof orca.plugin.request = ((name: string, input?: object) => orca.plugin.request(name, { ...input, locale: orca.locale })) as typeof orca.plugin.request
+// A board reads the workspace its marker names; Orca's focus may belong to another window.
+const request: typeof orca.plugin.request = ((name: string, input?: object) =>
+  orca.plugin.request(name, { ...input, locale: orca.locale, ...(state.board && boardWorkspace ? { boardWorkspace } : {}) })) as typeof orca.plugin.request
 
 const AGE_REFRESH_MS = 60_000
 const MANIFEST_URL = '/orca-plugin.json'
@@ -236,6 +238,17 @@ function refresh(): Promise<void> {
     if (state.preview) await loadPreview(state.preview.file)
     if (activeLaunch(state)) await loadAgent(false)
   })
+}
+
+/** The panel re-reads Orca's focus: a missed workspace.changed must not leave it on another workspace. */
+async function reload(): Promise<void> {
+  if (state.board) return refresh()
+  const epoch = workspaceEpoch
+  let id: string | null
+  try { id = (await orca.host.call('workspace.readContext', {}))?.workspaceId ?? null }
+  catch { return refresh() }
+  if (epoch !== workspaceEpoch) return
+  return id !== workspaceId ? onWorkspace(id) : refresh()
 }
 
 async function onWorkspace(id: string | null): Promise<void> {
@@ -516,7 +529,7 @@ const actions: Actions = {
     update({ ordering: { ...state.ordering, favorites: [...favorites] } })
     saveOrdering()
   },
-  refresh: () => void refresh(),
+  refresh: () => void reload(),
   select: (name, originId) => {
     if (state.board && name) {
       update({ originId: originId ?? workspaceId }, false)
@@ -772,8 +785,8 @@ async function start(): Promise<void> {
     })
   }
   render()
-  // workspace.changed fires once on subscribe, which does the first load.
-  orca.on('workspace.changed', ({ context }) => void onWorkspace(context?.workspaceId ?? null))
+  // workspace.changed fires once on subscribe, which does the first load. A board keeps its own workspace.
+  if (!state.board) orca.on('workspace.changed', ({ context }) => void onWorkspace(context?.workspaceId ?? null))
   orca.plugin.on('changes.changed', () => void refresh())
   orca.storage.onDidChange(change => {
     const id = workspaceId
@@ -796,11 +809,14 @@ async function start(): Promise<void> {
   })
   // Editors do not replay workspace.changed on subscription. Read the initial context too;
   // an event that arrives meanwhile owns the newer state.
-  const epoch = workspaceEpoch
-  const context = await orca.host.call('workspace.readContext', {})
-  if (epoch === workspaceEpoch) await onWorkspace(context?.workspaceId ?? null)
+  if (state.board) await onWorkspace(boardWorkspace)
+  else {
+    const epoch = workspaceEpoch
+    const context = await orca.host.call('workspace.readContext', {})
+    if (epoch === workspaceEpoch) await onWorkspace(context?.workspaceId ?? null)
+  }
   // The --orca-* variables and the html class change on their own; nothing to redraw.
-  setInterval(() => { refreshAges(root); deliveryRequestKey = ''; scheduleDelivery(); if (state.list?.status === 'ok') void refresh() }, AGE_REFRESH_MS)
+  setInterval(() => { refreshAges(root); deliveryRequestKey = ''; scheduleDelivery(); if (state.list?.status === 'ok' || !state.board) void reload() }, AGE_REFRESH_MS)
   void readVersion()
 }
 
