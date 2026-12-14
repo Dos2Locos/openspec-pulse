@@ -8,7 +8,7 @@ Tablero y lectura de artefactos en el área principal: La barra lateral es adecu
 
 ### Requirement: Tablero del workspace
 
-El usuario SHALL poder abrir un tablero en el área principal sin sustituir el panel; ambas superficies SHALL compartir datos y mostrar el origen de worktree y estado local con señales de entrega separadas.
+El usuario SHALL poder abrir un tablero en el área principal sin sustituir el panel; ambas superficies SHALL compartir datos y mostrar el origen de worktree y estado local con señales de entrega separadas. El tablero SHALL mostrar siempre el workspace que nombra su marcador, aunque Orca enfoque otro workspace en otra ventana.
 
 #### Scenario: Abrir tablero
 
@@ -19,6 +19,17 @@ El usuario SHALL poder abrir un tablero en el área principal sin sustituir el p
 
 - **WHEN** cambia tasks.md con ambas superficies abiertas
 - **THEN** ambas muestran el mismo progreso actualizado
+
+#### Scenario: Tablero en otra ventana
+
+- **WHEN** el tablero está en una ventana y la ventana principal enfoca otro workspace
+- **THEN** el tablero sigue mostrando los cambios del workspace de su marcador
+- **AND** la barra de estado sigue al workspace enfocado
+
+#### Scenario: Acción desde un tablero no enfocado
+
+- **WHEN** se intenta enviar un comando de agente desde un tablero cuyo workspace no está enfocado
+- **THEN** no se envía nada
 
 ### Requirement: Lectura y navegación
 
@@ -52,3 +63,12 @@ El tablero SHALL aplicar las mismas restricciones de workspace, tarea y agente d
 
 - **WHEN** se abre un cambio de otro worktree
 - **THEN** puede consultarse pero no ejecutar acciones desde el tablero
+
+### Requirement: Refresco del contexto del panel
+
+El refresco del panel, manual o periódico, SHALL volver a leer el workspace enfocado antes de recargar sus datos.
+
+#### Scenario: Contexto atrasado
+
+- **WHEN** el panel muestra un workspace que ya no es el enfocado y se pulsa refrescar
+- **THEN** el panel pasa al workspace enfocado y carga sus datos
