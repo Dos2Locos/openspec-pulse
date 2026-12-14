@@ -33,7 +33,9 @@ Under it, three tabs with their counts: `Active 2 · Archive 5 · Specs 3`. They
 workspace has OpenSpec, are plain buttons (Tab to one, then Enter or Space) and give way to a
 detail's own back button. A workspace switch returns to `Active`. Everything refreshes by itself
 when a file under `openspec/` changes, so archiving a change moves it from `Active` to `Archive`
-without pressing Refresh.
+without pressing Refresh. Refresh, and a check every 60 seconds, also ask Orca again which
+workspace is focused. With several Orca windows, the panel follows the workspace of Orca's main
+window.
 
 Each list has a search box: Active and Archive match change names, Specs match the capability path
 and Purpose. Case and accents are ignored (`autenticacion` finds `Autenticación`), every word must
@@ -330,6 +332,9 @@ symbolic paths, and never overwrites an unknown version or another workspace's m
 The board requires Git and a local workspace; the panel continues to work in non-Git folders.
 The marker contains no specs, secrets or agent preferences. Opening it from another workspace
 or changing its identity disables the board until it is reopened from the correct workspace.
+A board moved to another Orca window keeps showing its own workspace while the main window
+focuses another one; its agent commands need its workspace focused again, and it refreshes every
+60 seconds or with Refresh.
 
 Select an artifact in any change detail to preview it in place, or choose **Open in editor**.
 The shared reader accepts only listed real artifact paths in the validated origin workspace.
